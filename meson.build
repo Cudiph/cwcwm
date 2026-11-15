@@ -84,3 +84,5 @@ install_subdir('doc', install_dir: get_option('datadir') / 'doc/cwc')
 install_subdir('include/cwc', install_dir: get_option('includedir'))
 install_data('cwc.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
 install_data('cwc-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+install_data( 'completion/zsh/_cwc', 'completion/zsh/_cwctl',
+  install_dir: get_option('datadir') / 'zsh/site-functions')

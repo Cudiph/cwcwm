@@ -44,7 +44,7 @@ static char *screen_help =
     "       get the property of a screen\n"
     "\n"
     "Options:\n"
-    "  -h, --help   get the property of a screen\n"
+    "  -h, --help   show this message\n"
     "  -f, --filter specify which output name for get,set,toggle to apply. "
     "default is 'focused' output, use '*' for every output\n"
     "\n"

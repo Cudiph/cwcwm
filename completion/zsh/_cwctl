@@ -1,0 +1,104 @@
+#compdef cwctl
+
+local _socket
+
+_cwctl_commands() {
+    local -a commands
+    commands=(
+        'client:Get all client information'
+        'screen:Get all screen information'
+        'binds:Get all active keybinds information'
+        'plugin:Get all loaded plugin information'
+        'input:Get all input information'
+        'reload:Reload currently running cwc session'
+        'help:Help about any command/subcommand'
+        'version:Print cwc version'
+    )
+
+    _describe "commands" commands
+}
+
+_cwctl_screen_opts_filter() {
+    local keywords get_all_screen_name screen_names
+    keywords=('focused' '\*')
+
+    get_all_screen_name="
+        local out = ''
+        for _, s in ipairs(cwc.screen.get()) do
+            out = out .. s.name .. '\\n'
+        end;
+        return out
+    "
+
+    if [[ -z $_socket ]]; then
+        screen_names=$(cwctl -c "$get_all_screen_name")
+    else
+        screen_names=$(cwctl -s "$_socket" -c "$get_all_screen_name")
+    fi
+    _values 'screen name' $keywords $screen_names
+}
+
+_cwctl_screen_subcmds() {
+    local -a commands
+    commands=(
+        'list:list all screen information'
+        'toggle:toggle screen property with boolean data type'
+        'set:set the property of a screen'
+        'get:get the property of a screen'
+        'help:show help message'
+    )
+
+    _describe "commands" commands
+}
+
+_cwctl_screen() {
+    local state line
+
+    _arguments -s -S -C \
+        '(-h --help)'{-h,--help}'[show help message]' \
+        '(-f --filter)'{-f,--filter}'[specify which output name for get,set,toggle to apply. default is "focused" output, use "*" for every output]:filter:_cwctl_screen_opts_filter' \
+        ':: :_cwctl_screen_subcmds' \
+        '(-):: :->anjir' && return
+}
+
+_cwctl() {
+    typeset -A opt_args
+    local state line
+
+    _arguments -s -S -C \
+        '(-h --help)'{-h,--help}'[show this message]' \
+        '(-s --socket)'{-s,--socket=}'[path to cwc ipc socket]:cwc ipc socket:_files' \
+        + '(evals)' \
+        {-c,--command=}'[evaluate lua expression without entering repl]:lua expression:()' \
+        {-f,--file=}'[evaluate lua script from file]:lua file:_files' \
+        ":: :_cwctl_commands" \
+        + 'args' \
+        "*::arg:->args" \
+        && return
+
+    case "$state" in
+    args)
+        # assign the socket if specified
+        if [[ -v opt_args[-s] ]]; then
+            _socket=${(e)opt_args[-s]}
+        elif [[ -v opt_args[--socket] ]]; then
+            _socket=${(e)opt_args[--socket]}
+        fi
+
+        # handle the commands
+        if (( $+functions[_cwctl_${line[1]}] )); then
+            _cwctl_${line[1]}
+        else
+            _message "no more options"
+        fi
+        ;;
+    esac
+}
+
+# don't run the completion function when being source-ed or eval-ed
+if [ "$funcstack[1]" = "_cwctl" ]; then
+    _cwctl
+else
+    compdef _cwctl cwctl
+fi
+

@@ -1,0 +1,20 @@
+#compdef cwc
+
+_cwc() {
+    _arguments -s -S \
+        '(-h --help)'{-h,--help}'[show this message]' \
+        '(-v --version)'{-v,--version}'[show version]' \
+        '(-c --config)'{-c,--config=}'[lua configuration file to use]:config file:_files' \
+        '(-k --check)'{-k,--check}'[check configuration file syntax]' \
+        '(-s --startup)'{-s,--startup=}'[startup command]:shell script:_cmdstring' \
+        '(-l --library)'{-l,--library=}'[library directory search path]:lib directory:_path_files -/' \
+        '*'{-d,--debug}'[+increase debug verbosity level]' \
+}
+
+# don't run the completion function when being source-ed or eval-ed
+if [ "$funcstack[1]" = "_cwc" ]; then
+    _cwc
+else
+    compdef _cwc cwc
+fi
+
