@@ -32,8 +32,10 @@ _cwctl_screen_opts_filter() {
 
     if [[ -z $_socket ]]; then
         screen_names=$(cwctl -c "$get_all_screen_name")
+        screen_names=(${(f)screen_names})
     else
         screen_names=$(cwctl -s "$_socket" -c "$get_all_screen_name")
+        screen_names=(${(f)screen_names})
     fi
     _values 'screen name' $keywords $screen_names
 }
@@ -58,7 +60,7 @@ _cwctl_screen() {
         '(-h --help)'{-h,--help}'[show help message]' \
         '(-f --filter)'{-f,--filter}'[specify which output name for get,set,toggle to apply. default is "focused" output, use "*" for every output]:filter:_cwctl_screen_opts_filter' \
         ':: :_cwctl_screen_subcmds' \
-        '(-):: :->anjir' && return
+        '*::arg:()'
 }
 
 _cwctl() {
