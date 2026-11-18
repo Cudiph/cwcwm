@@ -73,7 +73,7 @@ local id_counter = 1
 
 local function match_constraint_kv(obj, key, value)
     if type(value) == "string" then
-        if tostring(obj[key]):lower():match(value) then
+        if tostring(obj[key]):lower():match(value:lower()) then
             return true
         end
     elseif obj[key] == value then
