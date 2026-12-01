@@ -127,9 +127,8 @@ cwc_output_state_create(struct cwc_output *output)
     bool expose_ext_workspace =
         strcmp(output->wlr_output->name, "FALLBACK") != 0;
     if (expose_ext_workspace) {
-        state->ext_workspace_group =
-            wlr_ext_workspace_group_handle_v1_create(
-                server.ext_workspace_manager, 0);
+        state->ext_workspace_group = wlr_ext_workspace_group_handle_v1_create(
+            server.ext_workspace_manager, 0);
         state->ext_workspace_group->data = output;
     }
     state->saved_container = cwc_vec_create(sizeof(struct cwc_container *), 4);
