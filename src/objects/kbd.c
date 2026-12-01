@@ -316,8 +316,15 @@ static bool xkb_idle_run = false;
 
 void update_xkb_rule(void *data)
 {
-    cwc_keyboard_update_keymap(
-        &server.seat->kbd_group->wlr_kbd_group->keyboard);
+    if (server.input) {
+        struct cwc_seat *seat;
+        wl_list_for_each(seat, &server.input->seats, link)
+        {
+            if (seat->kbd_group && seat->kbd_group->wlr_kbd_group)
+                cwc_keyboard_update_keymap(
+                    &seat->kbd_group->wlr_kbd_group->keyboard);
+        }
+    }
 
     xkb_idle_run = false;
 }
