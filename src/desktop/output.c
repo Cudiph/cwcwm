@@ -124,9 +124,14 @@ cwc_output_state_create(struct cwc_output *output)
     state->active_tag            = 1;
     state->active_workspace      = 1;
     state->max_general_workspace = 9;
-    state->ext_workspace_group   = wlr_ext_workspace_group_handle_v1_create(
-        server.ext_workspace_manager, 0);
-    state->ext_workspace_group->data = output;
+    bool expose_ext_workspace =
+        strcmp(output->wlr_output->name, "FALLBACK") != 0;
+    if (expose_ext_workspace) {
+        state->ext_workspace_group =
+            wlr_ext_workspace_group_handle_v1_create(
+                server.ext_workspace_manager, 0);
+        state->ext_workspace_group->data = output;
+    }
     state->saved_container = cwc_vec_create(sizeof(struct cwc_container *), 4);
     state->saved_container_timeout =
         wl_event_loop_add_timer(server.wl_event_loop, _clear_container, state);
@@ -135,9 +140,6 @@ cwc_output_state_create(struct cwc_output *output)
     wl_list_init(&state->toplevels);
     wl_list_init(&state->containers);
     wl_list_init(&state->minimized);
-
-    wlr_ext_workspace_group_handle_v1_output_enter(state->ext_workspace_group,
-                                                   output->wlr_output);
 
     lua_State *L = g_config_get_lua_State();
     for (int i = 1; i < MAX_WORKSPACE; i++) {
@@ -151,10 +153,10 @@ cwc_output_state_create(struct cwc_output *output)
         tag_info->master_state.mwfact         = 0.5;
         tag_info->master_state.current_layout = get_default_master_layout();
 
-        if (i <= state->max_general_workspace)
+        if (expose_ext_workspace && i <= state->max_general_workspace)
             cwc_tag_info_create_ext_workspace_handle(
                 tag_info, output->wlr_output->name, state->ext_workspace_group);
-        else
+        else if (i > state->max_general_workspace)
             tag_info->hidden = true;
 
         luaC_object_tag_register(L, tag_info);
@@ -235,9 +237,6 @@ static bool cwc_output_state_try_restore(struct cwc_output *output)
     cwc_hhmap_remove(server.output_state_cache, output->wlr_output->name);
     free(old_output);
     output->state->old_output = NULL;
-
-    wlr_ext_workspace_group_handle_v1_output_enter(
-        output->state->ext_workspace_group, output->wlr_output);
 
     return true;
 }
@@ -746,6 +745,10 @@ static void on_new_output(struct wl_listener *listener, void *data)
     output->scene_output = wlr_scene_output_create(server.scene, wlr_output);
     wlr_scene_output_layout_add_output(server.scene_layout, layout_output,
                                        output->scene_output);
+
+    if (output->state->ext_workspace_group)
+        wlr_ext_workspace_group_handle_v1_output_enter(
+            output->state->ext_workspace_group, output->wlr_output);
 
     cwc_log(CWC_INFO, "created output (%s): %p %p", wlr_output->name, output,
             output->wlr_output);
