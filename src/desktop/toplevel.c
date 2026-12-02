@@ -309,8 +309,19 @@ static void on_surface_map(struct wl_listener *listener, void *data)
     if (server.insert_marked && !cwc_toplevel_is_unmanaged(toplevel)) {
         cwc_container_insert_toplevel(server.insert_marked, toplevel);
     } else {
+        struct cwc_output *out = server.focused_output;
+        if ((!out || !out->state) && !wl_list_empty(&server.outputs)) {
+            struct cwc_output *o;
+            wl_list_for_each(o, &server.outputs, link) {
+                if (o->state) { out = o; break; }
+            }
+        }
+        if (!out || !out->state) {
+            cwc_log(CWC_ERROR, "no ready output available for toplevel map, skipping");
+            return;
+        }
         int bw = g_config.border_width;
-        cwc_container_init(server.focused_output, toplevel,
+        cwc_container_init(out, toplevel,
                            cwc_toplevel_is_unmanaged(toplevel) ? 0 : bw);
     }
 
@@ -657,6 +668,17 @@ static void on_popup_destroy(struct wl_listener *listener, void *data)
 static void unconstraint_popup(struct cwc_popup *popup,
                                struct wlr_surface *parent)
 {
+    while (parent) {
+        struct wlr_xdg_popup *parent_popup =
+            wlr_xdg_popup_try_from_wlr_surface(parent);
+        if (!parent_popup)
+            break;
+        parent = parent_popup->parent;
+    }
+
+    if (!parent)
+        return;
+
     struct cwc_toplevel *toplevel = cwc_toplevel_try_from_wlr_surface(parent);
     struct wlr_layer_surface_v1 *layersurf =
         wlr_layer_surface_v1_try_from_wlr_surface(parent);
@@ -673,7 +695,6 @@ static void unconstraint_popup(struct cwc_popup *popup,
         box.x                       = 0;
         box.y                       = 0;
     } else {
-        unreachable_();
         return;
     }
     box.x -= node->x;
