@@ -886,8 +886,26 @@ static void end_interactive_resize_floating(struct cwc_cursor *cursor)
     cursor->grab_float = (struct wlr_box){0};
 }
 
+static bool move_tiled_to_output_under_cursor(struct cwc_cursor *cursor)
+{
+    struct cwc_container *grabbed = cursor->grabbed_toplevel->container;
+    struct cwc_output *target = cwc_output_at(
+        server.output_layout, cursor->wlr_cursor->x, cursor->wlr_cursor->y);
+
+    if (!target || target == grabbed->output)
+        return false;
+
+    /* This drop ends the move, so the destination can insert into its BSP tree. */
+    grabbed->state &= ~CONTAINER_STATE_MOVING;
+    cwc_container_move_to_output_without_translate(grabbed, target);
+    return true;
+}
+
 static void end_interactive_move_master(struct cwc_cursor *cursor)
 {
+    if (move_tiled_to_output_under_cursor(cursor))
+        return;
+
     struct cwc_container *grabbed = cursor->grabbed_toplevel->container;
 
     // set the grabbed to float so that its filtered out
@@ -897,6 +915,7 @@ static void end_interactive_move_master(struct cwc_cursor *cursor)
     grabbed->state &= ~CONTAINER_STATE_FLOATING;
 
     if (toplevel_under_cursor
+        && toplevel_under_cursor->container->output == grabbed->output
         && cwc_toplevel_is_visible(toplevel_under_cursor)) {
         wl_list_swap(&toplevel_under_cursor->container->link_output_container,
                      &grabbed->link_output_container);
@@ -914,6 +933,9 @@ static void end_interactive_resize_master(struct cwc_cursor *cursor)
 
 static void end_interactive_move_bsp(struct cwc_cursor *cursor)
 {
+    if (move_tiled_to_output_under_cursor(cursor))
+        return;
+
     struct cwc_container *grabbed = cursor->grabbed_toplevel->container;
     double cx                     = cursor->wlr_cursor->x;
     double cy                     = cursor->wlr_cursor->y;
@@ -923,6 +945,7 @@ static void end_interactive_move_bsp(struct cwc_cursor *cursor)
     grabbed->state &= ~CONTAINER_STATE_FLOATING;
 
     if (!toplevel_under_cursor || !toplevel_under_cursor->container->bsp_node
+        || grabbed->output != toplevel_under_cursor->container->output
         || grabbed->workspace != toplevel_under_cursor->container->workspace) {
         bsp_insert_container(grabbed, grabbed->workspace);
         return;
