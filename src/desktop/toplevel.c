@@ -657,6 +657,17 @@ static void on_popup_destroy(struct wl_listener *listener, void *data)
 static void unconstraint_popup(struct cwc_popup *popup,
                                struct wlr_surface *parent)
 {
+    while (parent) {
+        struct wlr_xdg_popup *parent_popup =
+            wlr_xdg_popup_try_from_wlr_surface(parent);
+        if (!parent_popup)
+            break;
+        parent = parent_popup->parent;
+    }
+
+    if (!parent)
+        return;
+
     struct cwc_toplevel *toplevel = cwc_toplevel_try_from_wlr_surface(parent);
     struct wlr_layer_surface_v1 *layersurf =
         wlr_layer_surface_v1_try_from_wlr_surface(parent);
@@ -673,7 +684,6 @@ static void unconstraint_popup(struct cwc_popup *popup,
         box.x                       = 0;
         box.y                       = 0;
     } else {
-        unreachable_();
         return;
     }
     box.x -= node->x;
