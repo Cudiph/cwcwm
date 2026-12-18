@@ -1579,8 +1579,7 @@ _apply_position_instantly_if_no_resize(struct cwc_container *container,
     container->current.geom.x = x;
     container->current.geom.y = y;
 
-    if (cwc_container_is_floating(container))
-        cwc_container_update_output(container);
+    cwc_container_update_output(container);
 
     container->pending.position = false;
 }
