@@ -842,8 +842,6 @@ static void _delayed_translate(void *data)
 
     x *= output->output_layout_box.width;
     y *= output->output_layout_box.height;
-    container->floating_box.x = x + output->output_layout_box.x;
-    container->floating_box.y = y + output->output_layout_box.y;
 
     cwc_container_set_position(container, x, y);
 
@@ -908,8 +906,7 @@ static void __cwc_container_move_to_output(struct cwc_container *container,
      * because it'll ruin the layout since the fallback output is not attached
      * to scene output
      */
-    if (!floating || !translate || old == server.fallback_output
-        || output == server.fallback_output)
+    if (old == server.fallback_output || output == server.fallback_output)
         return;
 
     struct wlr_box oldbox = cwc_container_get_box(container);
@@ -922,6 +919,12 @@ static void __cwc_container_move_to_output(struct cwc_container *container,
     y = fabs(y);
     x = x - (int)x;
     y = y - (int)y;
+
+    container->floating_box.x = x + output->output_layout_box.x;
+    container->floating_box.y = y + output->output_layout_box.y;
+
+    if (!floating || !translate)
+        return;
 
     struct translate_data *data = calloc(1, sizeof(*data));
     data->x                     = x;
